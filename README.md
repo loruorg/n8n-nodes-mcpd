@@ -5,7 +5,9 @@
 - **mcpd** finds and reads runs, records an AI step of your workflow, adds scores and feedback, gets a prompt by its label, and starts or answers a durable workflow. An AI agent can use it as a tool.
 - **mcpd Trigger** starts a workflow when a monitor fires or when a workflow run ends.
 
-![The mcpd node in n8n, and the run that it recorded](https://raw.githubusercontent.com/loruorg/n8n-nodes-mcpd/main/store/run.png)
+![A workflow that gets its prompt from mcpd, answers with an AI Agent and records the run](https://raw.githubusercontent.com/loruorg/n8n-nodes-mcpd/main/store/workflow.png)
+
+![The recorded run in mcpd: a model step, a tool step, 900 tokens and the cost](https://raw.githubusercontent.com/loruorg/n8n-nodes-mcpd/main/store/run.png)
 
 n8n can also send its own traces to mcpd, without these nodes. [mcpd.sh/integrations/n8n](https://mcpd.sh/integrations/n8n) has the settings and says what shows up.
 
