@@ -22,7 +22,7 @@ Then install the `.tgz` file in the folder of n8n's community nodes, and restart
 
 ```sh
 mkdir -p ~/.n8n/nodes && cd ~/.n8n/nodes
-npm install /path/to/n8n-nodes-mcpd-1.0.0.tgz
+npm install --legacy-peer-deps /path/to/n8n-nodes-mcpd-1.0.0.tgz
 ```
 
 In Docker, `~/.n8n` is `/home/node/.n8n` in the container.

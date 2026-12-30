@@ -42,7 +42,6 @@ docker run -d --label fleet=1 --network host --name "$name-mcpd" -v "$folder/mcp
 docker run -d --label fleet=1 --network host --name "$name-n8n" -u "$(id -u):$(id -g)" \
   -e HOME=/home/node -e N8N_PORT="$3" -e N8N_LISTEN_ADDRESS=127.0.0.1 -e N8N_RUNNERS_BROKER_PORT="$4" \
   -e N8N_DIAGNOSTICS_ENABLED=false -e N8N_VERSION_NOTIFICATIONS_ENABLED=false -e N8N_SECURE_COOKIE=false \
-  -e N8N_COMMUNITY_PACKAGES_ALLOW_TOOL_USAGE=true \
   -v "$folder/home:/home/node" "docker.n8n.io/n8nio/n8n:$version" >/dev/null
 for _ in $(seq 120); do
   curl -s -m 2 "$N8N_URL/rest/settings" | grep -q '"data"' && break
