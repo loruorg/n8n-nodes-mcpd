@@ -33,14 +33,25 @@ export function keyFor(scope: Scope, credentials: ICredentialDataDecryptedObject
 	return keys.find((key) => key !== '') ?? '';
 }
 
+/** The key for a request, or nothing when the request goes to another server. */
+export function keyForUrl(
+	method: string,
+	url: string,
+	credentials: ICredentialDataDecryptedObject,
+): string {
+	const target = new URL(url);
+	const server = new URL(String(credentials.url).trim());
+	const base = server.pathname.replace(/\/+$/, '');
+	if (target.origin !== server.origin || !target.pathname.startsWith(`${base}/`)) return '';
+	return keyFor(scopeOf(method, target.pathname.slice(base.length)), credentials);
+}
+
 const authenticate: IAuthenticate = async (
 	credentials: ICredentialDataDecryptedObject,
 	options: IHttpRequestOptions,
 ): Promise<IHttpRequestOptions> => {
-	const { pathname } = new URL(options.url, options.baseURL);
-	const base = new URL(String(credentials.url).trim()).pathname.replace(/\/+$/, '');
-	const path = pathname.startsWith(base) ? pathname.slice(base.length) : pathname;
-	const key = keyFor(scopeOf(options.method ?? 'GET', path), credentials);
+	const { href } = new URL(options.url, options.baseURL);
+	const key = keyForUrl(options.method ?? 'GET', href, credentials);
 	if (key === '') return options;
 	return { ...options, headers: { ...options.headers, authorization: `Bearer ${key}` } };
 };

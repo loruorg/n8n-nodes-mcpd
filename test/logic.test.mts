@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { keyFor, scopeOf } from '../credentials/McpdApi.credentials.ts';
+import { keyFor, keyForUrl, scopeOf } from '../credentials/McpdApi.credentials.ts';
 import { period, toSpans, toToolCalls, type Recording } from '../nodes/Mcpd/record.ts';
 import { render, textOf } from '../nodes/Mcpd/render.ts';
 import { instant } from '../nodes/Mcpd/time.ts';
@@ -25,6 +25,16 @@ test('a scope without a key takes the key that a daemon falls back to', () => {
 	assert.equal(keyFor('execute', { ...two, writeKey: 'w' }), 'w');
 	assert.equal(keyFor('execute', { ...two, writeKey: 'w', executeKey: 'e' }), 'e');
 	assert.equal(keyFor('ingest', { readKey: 'r' }), '');
+});
+
+test('a key goes only to the mcpd server of the credential', () => {
+	const saved = { url: 'https://ai.example.com/mcpd/ ', readKey: 'r', executeKey: 'e' };
+	const get = (url: string) => keyForUrl('GET', url, saved);
+	assert.equal(get('https://ai.example.com/mcpd/v1/api/traces?q=x'), 'r');
+	assert.equal(keyForUrl('POST', 'https://ai.example.com/mcpd/v1/api/runs', saved), 'e');
+	assert.equal(get('https://ai.example.com/other/v1/api/traces'), '');
+	assert.equal(get('https://ai.example.com.evil.net/mcpd/v1/api/traces'), '');
+	assert.equal(get('http://ai.example.com/mcpd/v1/api/traces'), '');
 });
 
 const base: Recording = {
