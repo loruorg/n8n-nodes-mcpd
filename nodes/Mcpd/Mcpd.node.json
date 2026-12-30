@@ -1,0 +1,20 @@
+{
+	"node": "n8n-nodes-mcpd.mcpd",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Development", "Analytics"],
+	"alias": [
+		"observability",
+		"tracing",
+		"LLM",
+		"agent",
+		"prompt",
+		"evaluation",
+		"score",
+		"feedback"
+	],
+	"resources": {
+		"credentialDocumentation": [{ "url": "https://mcpd.sh/integrations/n8n" }],
+		"primaryDocumentation": [{ "url": "https://mcpd.sh/integrations/n8n" }]
+	}
+}

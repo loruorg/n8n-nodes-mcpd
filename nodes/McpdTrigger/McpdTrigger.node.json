@@ -1,0 +1,11 @@
+{
+	"node": "n8n-nodes-mcpd.mcpdTrigger",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Development", "Analytics"],
+	"alias": ["alert", "monitor", "observability", "tracing", "LLM", "agent"],
+	"resources": {
+		"credentialDocumentation": [{ "url": "https://mcpd.sh/integrations/n8n" }],
+		"primaryDocumentation": [{ "url": "https://mcpd.sh/integrations/n8n" }]
+	}
+}

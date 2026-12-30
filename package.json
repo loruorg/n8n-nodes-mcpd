@@ -1,0 +1,71 @@
+{
+	"name": "n8n-nodes-mcpd",
+	"version": "1.0.0",
+	"description": "n8n nodes for mcpd, the open source record of what AI agents do: find and score runs, collect feedback, read prompt versions, control durable workflows, and start a workflow when an alert fires",
+	"license": "MIT",
+	"homepage": "https://mcpd.sh/integrations/n8n",
+	"keywords": [
+		"n8n-community-node-package",
+		"n8n",
+		"mcpd",
+		"llm-observability",
+		"ai-agents",
+		"agent-observability",
+		"tracing",
+		"opentelemetry",
+		"llm-evaluation",
+		"prompt-management",
+		"monitoring",
+		"alerts",
+		"durable-workflows",
+		"self-hosted"
+	],
+	"author": {
+		"name": "mcpd",
+		"email": "hi@mcpd.sh",
+		"url": "https://mcpd.sh"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/loruorg/n8n-nodes-mcpd.git"
+	},
+	"bugs": {
+		"url": "https://github.com/loruorg/n8n-nodes-mcpd/issues",
+		"email": "hi@mcpd.sh"
+	},
+	"scripts": {
+		"build": "n8n-node build",
+		"dev": "n8n-node dev",
+		"format": "prettier --write .",
+		"format:check": "prettier --check .",
+		"lint": "n8n-node lint",
+		"release": "n8n-node release",
+		"prepublishOnly": "n8n-node prerelease",
+		"test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test test/*.test.mts"
+	},
+	"files": [
+		"dist"
+	],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/McpdApi.credentials.js",
+			"dist/credentials/McpdWebhookApi.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/Mcpd/Mcpd.node.js",
+			"dist/nodes/McpdTrigger/McpdTrigger.node.js"
+		]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "1.7.4",
+		"@types/node": "^22.0.0",
+		"eslint": "9.32.0",
+		"prettier": "3.6.2",
+		"typescript": "5.9.2"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
+}
