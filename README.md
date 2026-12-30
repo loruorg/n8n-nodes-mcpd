@@ -63,7 +63,7 @@ A key in mcpd has one scope, so fill in the keys for the operations you use. A d
 
 ### Record a run
 
-Put the node after an AI step and map its prompt, answer, model and tokens. For an AI Agent node, turn on **Return Intermediate Steps** and map `intermediateSteps` to **Tool Calls**: each tool call becomes a step with its input and output. Runs with one **Session ID** are shown as one conversation.
+Put the node after an AI step and map its prompt, answer, model and tokens. For an AI Agent node, turn on **Return Intermediate Steps** and map `intermediateSteps` to **Tool Calls**: each tool call becomes a step with its input and output. n8n does not tell how long a tool took, so these steps show 0 ms. Runs with one **Session ID** are shown as one conversation.
 
 mcpd computes the cost from the model and the tokens. To keep prompts and answers out of mcpd, leave **Input**, **Output**, **System Message** and **Tool Calls** empty.
 

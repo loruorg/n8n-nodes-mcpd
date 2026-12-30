@@ -52,13 +52,16 @@ const base: Recording = {
 };
 
 test('a run has a root, a model step with the tokens and a step for each tool', () => {
-	const [root, model, tool] = toSpans({
+	const [root, model, tool, timed] = toSpans({
 		...base,
 		system: 'Be short.',
 		model: 'gpt-4o-mini',
 		finishReason: 'stop',
 		usage: { input: 10, output: 5, cached: 4, reasoning: 2 },
-		toolCalls: [{ name: 'look_up', input: { id: 1 }, error: 'timed out' }],
+		toolCalls: [
+			{ name: 'look_up', input: { id: 1 }, error: 'timed out' },
+			{ name: 'search', durationMs: 300 },
+		],
 		prompt: { name: 'answer', version: 3 },
 	});
 	assert.equal(root.kind, 'agent_run');
@@ -83,6 +86,9 @@ test('a run has a root, a model step with the tokens and a step for each tool', 
 	});
 	assert.equal(tool.status, 'error');
 	assert.deepEqual(tool.error, { message: 'timed out' });
+	// n8n does not say how long a tool took, so its step has no length of its own.
+	assert.equal(tool.end_time, tool.start_time);
+	assert.equal(timed.end_time, '2026-12-30T10:00:00.300Z');
 	assert.equal(root.status, 'ok');
 	assert.equal(root.start_time, '2026-12-30T10:00:00.000Z');
 });
@@ -98,7 +104,7 @@ test('tool calls come from an AI Agent node or from a list', () => {
 	const steps = [{ action: { tool: 'search', toolInput: { q: 'x' } }, observation: 'found' }];
 	assert.deepEqual(toToolCalls(steps), [{ name: 'search', input: { q: 'x' }, output: 'found' }]);
 	assert.deepEqual(toToolCalls([{ name: 'a', input: 1, output: 2, error: '' }]), [
-		{ name: 'a', input: 1, output: 2, error: undefined },
+		{ name: 'a', input: 1, output: 2, error: undefined, durationMs: undefined },
 	]);
 	assert.deepEqual(toToolCalls(undefined), []);
 	for (const wrong of ['x', {}, [null], [{ tool: 'a' }]]) assert.equal(toToolCalls(wrong), null);

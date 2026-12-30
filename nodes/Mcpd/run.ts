@@ -397,7 +397,7 @@ export const runFields: INodeProperties[] = [
 				type: 'json',
 				default: '[]',
 				description:
-					'The intermediateSteps of an AI Agent node (turn on Return Intermediate Steps in its options), or a list of objects with name, input, output and error',
+					'The intermediateSteps of an AI Agent node (turn on Return Intermediate Steps in its options), or a list of objects with name, input, output, error and duration_ms',
 			},
 			{
 				displayName: 'User ID',

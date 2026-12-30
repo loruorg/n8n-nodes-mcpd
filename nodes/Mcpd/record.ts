@@ -7,6 +7,8 @@ export interface ToolCall {
 	input?: Json;
 	output?: Json;
 	error?: string;
+	/** Absent when nobody measured it. The step then has no length. */
+	durationMs?: number;
 }
 
 export interface Recording {
@@ -111,6 +113,7 @@ export function toSpans(run: Recording): Span[] {
 				entity_name: call.name,
 				input: call.input,
 				output: call.output,
+				end_time: after(run.start, call.durationMs ?? 0).toISOString(),
 				...(call.error && { status: 'error', error: { message: call.error } }),
 			}),
 		),
@@ -119,7 +122,7 @@ export function toSpans(run: Recording): Span[] {
 }
 
 /**
- * Reads tool calls in two shapes: `{ name, input, output, error }`, and the `intermediateSteps`
+ * Reads tool calls in two shapes: `{ name, input, output, error, duration_ms }`, and the `intermediateSteps`
  * that the AI Agent node returns. Null for anything else.
  */
 export function toToolCalls(value: Json): ToolCall[] | null {
@@ -138,6 +141,7 @@ export function toToolCalls(value: Json): ToolCall[] | null {
 						input: entry?.input,
 						output: entry?.output,
 						error: entry?.error ? String(entry.error) : undefined,
+						durationMs: Number(entry?.duration_ms) > 0 ? Number(entry?.duration_ms) : undefined,
 					},
 		);
 	}
