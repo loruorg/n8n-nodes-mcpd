@@ -1,0 +1,140 @@
+{
+	"name": "Score each new mcpd run with your own check",
+	"nodes": [
+		{
+			"parameters": {
+				"content": "## Your check\nChange the code in **Check**. It gets one run and returns a value from 0 to 1 and a reason.\n\nWhen you rename the scorer, change it in **Find new runs** and in **Add score**.",
+				"width": 420,
+				"height": 200
+			},
+			"id": "03b29b0c-083b-5fcd-9481-b0c389de6216",
+			"name": "Note",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [180, -240]
+		},
+		{
+			"parameters": {
+				"rule": {
+					"interval": [
+						{
+							"field": "minutes",
+							"minutesInterval": 5
+						}
+					]
+				}
+			},
+			"id": "9fc700fe-1332-5052-bad7-704897919912",
+			"name": "Every 5 minutes",
+			"type": "n8n-nodes-base.scheduleTrigger",
+			"typeVersion": 1.2,
+			"position": [0, 0]
+		},
+		{
+			"parameters": {
+				"resource": "run",
+				"operation": "getAll",
+				"startedIn": "-1h",
+				"limit": 50,
+				"filters": {
+					"outcome": "succeeded",
+					"notScoredBy": "has_number"
+				}
+			},
+			"id": "a4c72128-aabb-53e0-b458-10ff5652f2cb",
+			"name": "Find new runs",
+			"type": "n8n-nodes-mcpd.mcpd",
+			"typeVersion": 1,
+			"position": [220, 0]
+		},
+		{
+			"parameters": {
+				"resource": "run",
+				"operation": "get",
+				"traceId": "={{ $json.trace_id }}"
+			},
+			"id": "d50c0190-6902-557c-8a44-f46698d8d356",
+			"name": "Get run",
+			"type": "n8n-nodes-mcpd.mcpd",
+			"typeVersion": 1,
+			"position": [440, 0]
+		},
+		{
+			"parameters": {
+				"mode": "runOnceForEachItem",
+				"jsCode": "// The answer of a run about an order must have a number in it.\nconst answer = JSON.stringify($json.output ?? '');\nconst passed = /\\d/.test(answer);\nreturn {\n  json: {\n    trace_id: $json.trace_id,\n    value: passed ? 1 : 0,\n    reason: passed ? 'The answer has a number' : 'The answer has no number',\n  },\n};"
+			},
+			"id": "e6ab1e12-29c9-519f-bd23-b207fad97ced",
+			"name": "Check",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [660, 0]
+		},
+		{
+			"parameters": {
+				"resource": "score",
+				"operation": "create",
+				"traceId": "={{ $json.trace_id }}",
+				"scorerId": "has_number",
+				"value": "={{ $json.value }}",
+				"additionalFields": {
+					"reason": "={{ $json.reason }}"
+				}
+			},
+			"id": "e2079f0b-8115-5f5e-8724-849f24c01086",
+			"name": "Add score",
+			"type": "n8n-nodes-mcpd.mcpd",
+			"typeVersion": 1,
+			"position": [880, 0]
+		}
+	],
+	"connections": {
+		"Every 5 minutes": {
+			"main": [
+				[
+					{
+						"node": "Find new runs",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Find new runs": {
+			"main": [
+				[
+					{
+						"node": "Get run",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Get run": {
+			"main": [
+				[
+					{
+						"node": "Check",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Check": {
+			"main": [
+				[
+					{
+						"node": "Add score",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"settings": {
+		"executionOrder": "v1"
+	}
+}

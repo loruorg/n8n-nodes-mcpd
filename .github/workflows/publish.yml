@@ -1,0 +1,31 @@
+# Publishes the package to npm when a tag such as v1.0.0 is pushed. npm trusts this workflow file
+# (trusted publishing), so there is no token. When the file gets another name, change the trusted
+# publisher on npmjs.com too.
+name: Publish
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  npm:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Compare the tag with the version of the package
+        run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+      - run: npm ci
+      - run: npm test
+      # The release command of n8n runs the linter and the build, then `npm publish`.
+      - run: npm run release
+        env:
+          NPM_CONFIG_PROVENANCE: "true"

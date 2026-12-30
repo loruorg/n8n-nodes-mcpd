@@ -1,0 +1,162 @@
+{
+	"name": "Ask a person when an mcpd monitor fires",
+	"nodes": [
+		{
+			"parameters": {
+				"content": "## Set up\n1. Add the signing secret to the credential of **Monitor fired**.\n2. In mcpd, open **Monitors** and add a webhook destination with the production URL of that node and the same secret. Choose it on your monitors.\n3. Set the two addresses in **Ask a person**.",
+				"width": 420,
+				"height": 220
+			},
+			"id": "7a37bc33-47d6-55f6-ab54-cbcb1dc9373d",
+			"name": "Note",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [-20, -260]
+		},
+		{
+			"parameters": {
+				"events": ["monitor.tripped"]
+			},
+			"id": "d7152e40-64ec-5363-a829-b4b22358ffe3",
+			"name": "Monitor fired",
+			"type": "n8n-nodes-mcpd.mcpdTrigger",
+			"typeVersion": 1,
+			"position": [0, 0],
+			"webhookId": "a346e4aa-782d-5c6a-8e41-d787d46ad6fe"
+		},
+		{
+			"parameters": {
+				"resource": "run",
+				"operation": "getAll",
+				"startedIn": "-1h",
+				"limit": 5,
+				"filters": {
+					"outcome": "failed"
+				}
+			},
+			"id": "093a6980-74ce-5e13-b8a9-2d773d4f2d29",
+			"name": "Find failed runs",
+			"type": "n8n-nodes-mcpd.mcpd",
+			"typeVersion": 1,
+			"position": [220, 0],
+			"alwaysOutputData": true
+		},
+		{
+			"parameters": {
+				"operation": "sendAndWait",
+				"fromEmail": "n8n@example.com",
+				"toEmail": "you@example.com",
+				"subject": "={{ $('Monitor fired').first().json.summary }}",
+				"message": "={{ $('Monitor fired').first().json.detail }}\n\nThe last failed runs:\n{{ $input.all().filter((run) => run.json.url).map((run) => `${run.json.name}: ${run.json.url}`).join('\\n') || 'none in the last hour' }}\n\nDo you look into it?",
+				"approvalOptions": {
+					"values": {
+						"approvalType": "double",
+						"approveLabel": "I look into it",
+						"disapproveLabel": "Not me"
+					}
+				},
+				"options": {}
+			},
+			"id": "189e6589-e7ef-5d59-80c8-1de50e38420c",
+			"name": "Ask a person",
+			"type": "n8n-nodes-base.emailSend",
+			"typeVersion": 2.1,
+			"position": [440, 0],
+			"executeOnce": true,
+			"webhookId": "88bc773e-6f19-523f-b92e-98ecd3451c68"
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "strict",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "08df7f80-fcf9-5366-91a1-874be4ed06f8",
+							"leftValue": "={{ $json.data.approved }}",
+							"rightValue": "",
+							"operator": {
+								"type": "boolean",
+								"operation": "true",
+								"singleValue": true
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			},
+			"id": "95a2e09b-1b55-5677-b5bc-0191005282d0",
+			"name": "Yes?",
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2.2,
+			"position": [660, 0]
+		},
+		{
+			"parameters": {
+				"resource": "alert",
+				"operation": "acknowledge",
+				"alertId": "={{ $('Monitor fired').first().json.monitor_id }}",
+				"group": "={{ $('Monitor fired').first().json.group }}"
+			},
+			"id": "51be855c-0c64-55e9-bb75-7e05537f5b29",
+			"name": "Acknowledge the alert",
+			"type": "n8n-nodes-mcpd.mcpd",
+			"typeVersion": 1,
+			"position": [880, -80]
+		}
+	],
+	"connections": {
+		"Monitor fired": {
+			"main": [
+				[
+					{
+						"node": "Find failed runs",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Find failed runs": {
+			"main": [
+				[
+					{
+						"node": "Ask a person",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Ask a person": {
+			"main": [
+				[
+					{
+						"node": "Yes?",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Yes?": {
+			"main": [
+				[
+					{
+						"node": "Acknowledge the alert",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"settings": {
+		"executionOrder": "v1"
+	}
+}

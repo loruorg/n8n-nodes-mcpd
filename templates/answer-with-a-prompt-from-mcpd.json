@@ -1,0 +1,181 @@
+{
+	"name": "Answer with a prompt from mcpd and record the run",
+	"nodes": [
+		{
+			"parameters": {
+				"content": "## Set up\n1. In mcpd, make a prompt with the name `support` and give a version the label `production`.\n2. Add your model credential to **OpenAI Chat Model**.\n\nA new label in mcpd changes the prompt here without a change to this workflow.",
+				"width": 420,
+				"height": 220
+			},
+			"id": "f2dd8c01-8d91-5fd8-80ad-c84c311f063a",
+			"name": "Note",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [180, -260]
+		},
+		{
+			"parameters": {
+				"options": {}
+			},
+			"id": "68ee865a-7062-51f7-b415-7d01b051e8ee",
+			"name": "Chat message",
+			"type": "@n8n/n8n-nodes-langchain.chatTrigger",
+			"typeVersion": 1.1,
+			"position": [0, 0],
+			"webhookId": "658d2509-5548-5d06-b254-913f7ba8b090"
+		},
+		{
+			"parameters": {
+				"resource": "prompt",
+				"operation": "get",
+				"prompt": {
+					"__rl": true,
+					"mode": "id",
+					"value": "support"
+				},
+				"versionBy": "label",
+				"label": "production",
+				"fillIn": false
+			},
+			"id": "5d0ea088-e511-5ae1-9c00-e61102d83ebe",
+			"name": "Get prompt",
+			"type": "n8n-nodes-mcpd.mcpd",
+			"typeVersion": 1,
+			"position": [220, 0]
+		},
+		{
+			"parameters": {
+				"promptType": "define",
+				"text": "={{ $('Chat message').first().json.chatInput }}",
+				"options": {
+					"systemMessage": "={{ $json.text }}",
+					"returnIntermediateSteps": true
+				}
+			},
+			"id": "d4e98533-418c-52aa-a47f-8fbec726b1f2",
+			"name": "Answer",
+			"type": "@n8n/n8n-nodes-langchain.agent",
+			"typeVersion": 2,
+			"position": [440, 0]
+		},
+		{
+			"parameters": {
+				"model": {
+					"__rl": true,
+					"mode": "id",
+					"value": "gpt-4o-mini"
+				},
+				"options": {}
+			},
+			"id": "8c1a03e6-6e53-5491-bc88-a185ce74c464",
+			"name": "OpenAI Chat Model",
+			"type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+			"typeVersion": 1.2,
+			"position": [440, 220]
+		},
+		{
+			"parameters": {
+				"resource": "run",
+				"operation": "record",
+				"name": "Support chat",
+				"input": "={{ $('Chat message').first().json.chatInput }}",
+				"output": "={{ $json.output }}",
+				"model": "gpt-4o-mini",
+				"additionalFields": {
+					"provider": "openai",
+					"system": "={{ $('Get prompt').first().json.text }}",
+					"promptName": "={{ $('Get prompt').first().json.name }}",
+					"promptVersion": "={{ $('Get prompt').first().json.version }}",
+					"sessionId": "={{ $('Chat message').first().json.sessionId }}",
+					"toolCalls": "={{ $json.intermediateSteps }}"
+				}
+			},
+			"id": "3e9b336a-e14f-5285-b1c7-546e08836ed1",
+			"name": "Record run",
+			"type": "n8n-nodes-mcpd.mcpd",
+			"typeVersion": 1,
+			"position": [760, 0],
+			"onError": "continueRegularOutput"
+		},
+		{
+			"parameters": {
+				"assignments": {
+					"assignments": [
+						{
+							"id": "d49a6120-3da4-5062-8578-69878eab4387",
+							"name": "output",
+							"value": "={{ $('Answer').first().json.output }}",
+							"type": "string"
+						}
+					]
+				},
+				"options": {}
+			},
+			"id": "7dbeeb07-2413-5316-951d-32608d5bd8df",
+			"name": "Reply",
+			"type": "n8n-nodes-base.set",
+			"typeVersion": 3.4,
+			"position": [980, 0]
+		}
+	],
+	"connections": {
+		"Chat message": {
+			"main": [
+				[
+					{
+						"node": "Get prompt",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Get prompt": {
+			"main": [
+				[
+					{
+						"node": "Answer",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"OpenAI Chat Model": {
+			"ai_languageModel": [
+				[
+					{
+						"node": "Answer",
+						"type": "ai_languageModel",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Answer": {
+			"main": [
+				[
+					{
+						"node": "Record run",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Record run": {
+			"main": [
+				[
+					{
+						"node": "Reply",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"settings": {
+		"executionOrder": "v1"
+	}
+}

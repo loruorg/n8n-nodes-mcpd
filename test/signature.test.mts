@@ -15,7 +15,10 @@ const known = '38877139021993b830af32feea6e18a8da83eb2f6e49ee50bd9e4cf4ca4d3789'
 test('accepts the signature that mcpd makes', () => {
 	assert.equal(isSignatureValid(body, `t=${at},v1=${known}`, secret, now), true);
 	assert.equal(isSignatureValid(body, ` t=${at} , v1=${known.toUpperCase()}`, secret, now), true);
-	assert.equal(isSignatureValid(body, `t=${at},v1=${'0'.repeat(64)},v1=${known}`, secret, now), true);
+	assert.equal(
+		isSignatureValid(body, `t=${at},v1=${'0'.repeat(64)},v1=${known}`, secret, now),
+		true,
+	);
 });
 
 test('refuses everything else', () => {
