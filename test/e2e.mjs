@@ -618,11 +618,11 @@ async function testAskAPerson() {
 	assert.match(letter, /Subject: Failed runs, by mail/);
 	assert.ok(letter.includes(trace_id), letter);
 	const links = [...letter.matchAll(/href="([^"]*approved=true[^"]*)"/g)].map(([, link]) => link);
-	const link = new URL(links[0].replaceAll('&amp;', '&'));
+	const link = links[0].replaceAll('&amp;', '&');
 	// The mail can come before n8n saved that the execution waits.
 	let refused = '';
 	const clicked = async () => {
-		const answer = await fetch(new URL(`${link.pathname}${link.search}`, N8N_URL), {
+		const answer = await fetch(link, {
 			headers: { 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Firefox/140.0' },
 		});
 		if (!answer.ok) refused = `${answer.status} ${(await answer.text()).slice(0, 300)}`;
