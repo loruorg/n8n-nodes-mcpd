@@ -49,8 +49,8 @@ const mcpdNode = (resource, operation, parameters = {}, more = {}) => ({
 	...more,
 });
 
-/** Runs nodes in a row for the given items, in a workflow that a webhook starts. */
-async function run(nodes, items = [{}]) {
+/** Starts nodes in a row for the given items, in a workflow that a webhook starts. */
+async function start(nodes, items = [{}]) {
 	const path = randomUUID();
 	const webhook = {
 		name: 'Webhook',
@@ -70,8 +70,7 @@ async function run(nodes, items = [{}]) {
 		typeVersion: 1,
 		parameters: { fieldToSplitOut: 'body.items', options: {} },
 	};
-	const list = [nodes].flat();
-	const id = await n8n.activate(`Test ${path}`, [webhook, split, ...list]);
+	const id = await n8n.activate(`Test ${path}`, [webhook, split, ...nodes]);
 	const response = await until('the webhook', async () => {
 		const answer = await fetch(`${N8N_URL}/webhook/${path}`, {
 			method: 'POST',
@@ -80,9 +79,15 @@ async function run(nodes, items = [{}]) {
 		});
 		return answer.status !== 404 && answer;
 	});
+	return { id, response };
+}
+
+/** Runs one node, and returns its output or `{ failed }`. */
+async function run(node, items) {
+	const { id, response } = await start([node], items);
 	const output = await response.json();
 	if (response.ok) return output;
-	const [execution] = await n8n.executions(id, list.at(-1).name);
+	const [execution] = await n8n.executions(id, node.name);
 	return { failed: execution.error };
 }
 
@@ -228,7 +233,9 @@ async function testScores() {
 		additionalFields: { author_id: 'ann', author_kind: 'reviewer', comment: 'I called them' },
 	});
 	const read = await one('run', 'get', { traceId: first });
-	assert.equal(read.scores[0].reason, 'No order number');
+	// The template that scores every new run can be at work on this one too.
+	const mine = read.scores.find(({ scorer_id }) => scorer_id === scorer);
+	assert.equal(mine.reason, 'No order number');
 	assert.deepEqual(read.feedback.map(({ kind }) => kind).sort(), [
 		'correction',
 		'rating',
@@ -355,7 +362,7 @@ async function testAlert() {
 	const { id } = await destination(`Alerts ${randomUUID()}`, target.url);
 	const service = randomUUID();
 	const environment = `alert-${service.slice(0, 8)}`;
-	const monitor = await mcpd('POST', '/v1/api/monitors', {
+	const { monitor } = await mcpd('POST', '/v1/api/monitors', {
 		name: 'Failed runs',
 		watch: 'error_rate',
 		compare: 'above',
@@ -437,9 +444,9 @@ async function testWorkflowRuns() {
 
 async function testWait() {
 	const definition = `pause_${randomUUID().slice(0, 8)}`;
-	const steps = [{ kind: 'sleep', id: 'rest', duration_ms: 1500 }];
+	const steps = [{ kind: 'sleep', id: 'rest', ms: 1500 }];
 	await mcpd('POST', '/v1/api/definitions', { id: definition, body: { steps } });
-	const start = mcpdNode('workflowRun', 'start', {
+	const first = mcpdNode('workflowRun', 'start', {
 		definition: byName(definition),
 		onEnd: 'url',
 		endUrl: '={{ $execution.resumeUrl }}',
@@ -451,8 +458,12 @@ async function testWait() {
 		webhookId: randomUUID(),
 		parameters: { resume: 'webhook', httpMethod: 'POST', options: {} },
 	};
-	const [resumed] = await run([start, wait]);
-	assert.equal(resumed.body.type, 'run.succeeded');
+	const { id } = await start([first, wait]);
+	const [ended] = await until('the end of the wait', async () => {
+		const executions = await n8n.executions(id, 'Wait');
+		return executions.length > 0 && executions;
+	});
+	assert.equal(ended.output[0].body.type, 'run.succeeded', JSON.stringify(ended));
 }
 
 async function testRefusals() {
@@ -592,7 +603,7 @@ async function testAskAPerson() {
 
 	const { id } = await destination(`Mail ${randomUUID()}`, url);
 	const environment = `ask-${randomUUID().slice(0, 8)}`;
-	const { id: monitorId } = await mcpd('POST', '/v1/api/monitors', {
+	const { monitor } = await mcpd('POST', '/v1/api/monitors', {
 		name: 'Failed runs, by mail',
 		watch: 'error_rate',
 		compare: 'above',
@@ -608,12 +619,20 @@ async function testAskAPerson() {
 	assert.ok(letter.includes(trace_id), letter);
 	const links = [...letter.matchAll(/href="([^"]*approved=true[^"]*)"/g)].map(([, link]) => link);
 	const link = new URL(links[0].replaceAll('&amp;', '&'));
-	await fetch(new URL(`${link.pathname}${link.search}`, N8N_URL), {
-		headers: { 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Firefox/140.0' },
-	});
+	// The mail can come before n8n saved that the execution waits.
+	let refused = '';
+	const clicked = async () => {
+		const answer = await fetch(new URL(`${link.pathname}${link.search}`, N8N_URL), {
+			headers: { 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Firefox/140.0' },
+		});
+		if (!answer.ok) refused = `${answer.status} ${(await answer.text()).slice(0, 300)}`;
+		return answer.ok;
+	};
+	await until('the answer', clicked, 40).catch(() => assert.fail(`${link}: ${refused}`));
 	await until('the acknowledgement', async () => {
-		const monitors = await mcpd('GET', '/v1/api/monitors');
-		return monitors.find((monitor) => monitor.id === monitorId).condition === 'acknowledged';
+		const states = await mcpd('GET', '/v1/api/monitors');
+		const mine = states.find((state) => state.monitor.id === monitor.id);
+		return mine.condition === 'acknowledged';
 	});
 	mail.close();
 }
