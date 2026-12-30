@@ -76,7 +76,7 @@ Start the run with **When the Run Ends** set to **Tell a URL** and the URL `{{ $
 ## mcpd Trigger
 
 1. Add the trigger to a workflow, select the events and add a signing secret.
-2. In mcpd, open **Monitors** and add a webhook destination with the production URL of the trigger and the same secret.
+2. In mcpd, open **Monitors** and add a webhook destination with the production URL of the trigger and the same secret. Your own daemon needs a [`--secret-key`](https://mcpd.sh/docs/alerting) to store it.
 3. Choose the destination on your monitors. For the end of a workflow run, choose it in **When the Run Ends** of the mcpd node.
 4. Publish the workflow. Select the event **Test** and click **send a test** in mcpd to try it.
 
