@@ -6,10 +6,10 @@ set -eu
 cd "$(dirname "$0")/.."
 version=$1 name=n8n-mcpd-test-$$
 folder=$(mktemp -d)
-package=$folder/n8n/nodes/node_modules/n8n-nodes-mcpd
+package=$folder/home/.n8n/nodes/node_modules/n8n-nodes-mcpd
 mkdir -p "$package"
 cp -r dist package.json "$package/"
-echo '{"name":"installed-nodes","private":true,"dependencies":{"n8n-nodes-mcpd":"*"}}' >"$folder/n8n/nodes/package.json"
+echo '{"name":"installed-nodes","private":true,"dependencies":{"n8n-nodes-mcpd":"*"}}' >"$folder/home/.n8n/nodes/package.json"
 # The shortest interval that mcpd takes, so that an alert comes in seconds.
 echo '{"monitor_interval_seconds":5}' >"$folder/mcpd.json"
 chmod 755 "$folder" && chmod 644 "$folder/mcpd.json"
@@ -43,9 +43,10 @@ docker run -d --label fleet=1 --network host --name "$name-n8n" -u "$(id -u):$(i
   -e HOME=/home/node -e N8N_PORT="$3" -e N8N_LISTEN_ADDRESS=127.0.0.1 -e N8N_RUNNERS_BROKER_PORT="$4" \
   -e N8N_DIAGNOSTICS_ENABLED=false -e N8N_VERSION_NOTIFICATIONS_ENABLED=false -e N8N_SECURE_COOKIE=false \
   -e N8N_COMMUNITY_PACKAGES_ALLOW_TOOL_USAGE=true \
-  -v "$folder/n8n:/home/node/.n8n" "docker.n8n.io/n8nio/n8n:$version" >/dev/null
+  -v "$folder/home:/home/node" "docker.n8n.io/n8nio/n8n:$version" >/dev/null
 for _ in $(seq 120); do
   curl -s -m 2 "$N8N_URL/rest/settings" | grep -q '"data"' && break
+  [ "$(docker inspect -f '{{.State.Running}}' "$name-n8n")" = true ] || break
   sleep 0.5
 done
 [ "$5" = keep ] && echo "$MCPD_URL $MODEL_URL $N8N_URL $name"
