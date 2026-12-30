@@ -5,7 +5,7 @@ name: Publish
 
 on:
   push:
-    tags: ["v*"]
+    tags: ['v*']
 
 permissions:
   contents: read
@@ -28,4 +28,4 @@ jobs:
       # The release command of n8n runs the linter and the build, then `npm publish`.
       - run: npm run release
         env:
-          NPM_CONFIG_PROVENANCE: "true"
+          NPM_CONFIG_PROVENANCE: 'true'

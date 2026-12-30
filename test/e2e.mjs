@@ -12,7 +12,9 @@ const SECRET = 'a-signing-secret-for-tests';
 const n8n = await connect(N8N_URL);
 
 /** Calls mcpd without the node, to prepare and to check. */
-async function mcpd(method, path, body, key = 'admin-test') {
+async function mcpd(method, path, body) {
+	const isDestination = path.startsWith('/v1/api/destinations');
+	const key = method === 'GET' ? 'read-test' : isDestination ? 'admin-test' : 'write-test';
 	const response = await fetch(`${MCPD_URL}${path}`, {
 		method,
 		headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
@@ -334,7 +336,8 @@ async function testDeliveries() {
 	assert.equal(await send(failed, { secret: 'another-secret-here' }), 401);
 	assert.equal(await send(failed, { age: 400 }), 401);
 	assert.equal(await send('[]'), 400);
-	assert.equal(await send('no json'), 400);
+	// n8n itself refuses a body that is not JSON.
+	assert.ok((await send('no json')) >= 400);
 	assert.equal(await send(failed), 200);
 	assert.equal(await send(failed), 200);
 	assert.equal(await send({ id: 'run:2', type: 'run.succeeded' }), 200);
@@ -685,8 +688,9 @@ const tests = {
 	testScoreNewRuns,
 	testAnswerWithPrompt,
 };
-const only = process.env.ONLY?.split(',');
-const names = Object.keys(tests).filter((name) => !only || only.includes(name));
+// ONLY=testRecord,testTool runs a part of the tests.
+const only = (process.env.ONLY ?? '').split(',').filter(Boolean);
+const names = Object.keys(tests).filter((name) => only.length === 0 || only.includes(name));
 const results = await Promise.allSettled(names.map((name) => tests[name]()));
 results.forEach(({ status, reason }, i) => {
 	console.log(`${status === 'fulfilled' ? 'ok' : 'FAIL'}: ${names[i]}`);

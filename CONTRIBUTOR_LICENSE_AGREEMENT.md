@@ -20,8 +20,9 @@ stating up front:
 - **You keep your work.** You retain all right, title and interest in your
   Contributions. You can use them anywhere else, for anything, for ever.
 - **There is no relicensing clause.** ITS distributes your Contributions as part
-  of the mcpd nodes for n8n under the MIT License. This Agreement grants no right to put them under
-  proprietary or commercial terms, and there is no dual-licensing arrangement.
+  of the mcpd nodes for n8n under the MIT License. This Agreement grants no
+  right to put them under proprietary or commercial terms, and there is no
+  dual-licensing arrangement.
 - **There is a patent grant.** The MIT License does not state one. This Agreement
   gives every user of the nodes a patent licence from you in writing.
 - **It covers your present and future Contributions.** You agree once, not once
@@ -31,15 +32,13 @@ If any of it is unclear, ask at hi@mcpd.sh before you agree.
 
 ## How to agree
 
-**As an individual.** Add this line to the description of your first pull
-request, with your own name:
+**As an individual.** Tick this box in the description of your pull request:
 
-> I have read the Contributor License Agreement and I agree to it. Signed,
-> `<your full name>` `<your email>`.
+> I agree to the mcpd Contributor License Agreement.
 
 **As a corporation.** Send Schedule A, completed, from a company email address
 to hi@mcpd.sh, signed by someone authorised to bind the entity. Then each listed
-employee adds the line above to their first pull request, naming the entity.
+employee ticks the box in their pull request and names the entity.
 
 Keep Schedule A current by sending an updated copy. An employee whose account is
 associated with the entity is treated as authorised to contribute on its behalf.
@@ -96,8 +95,7 @@ reproduce, prepare derivative works of, publicly display, publicly perform,
 sublicense, and distribute Your Contributions and such derivative works.
 
 ITS licenses Your Contributions to third parties as part of the Work under the
-MIT License. This Agreement grants ITS no right
-to license Your Contributions under proprietary or commercial terms, and places
+MIT License. This Agreement grants ITS no right to license Your Contributions under proprietary or commercial terms, and places
 ITS under no obligation to distribute Your Contributions at all.
 
 **3. Grant of Patent License.**
